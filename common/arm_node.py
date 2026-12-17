@@ -42,6 +42,7 @@ ap.add_argument('--role', default='leader', choices=['leader', 'follower'], help
 ap.add_argument('--mode', default='joint', choices=['joint', 'gravity'], help='켤 때 모드')
 ap.add_argument('--scale', type=float, default=0.5, help='관절 PD 게인 배율 (처음 0.5 → 확인 후 1.0)')
 ap.add_argument('--fric', type=int, default=1, help='마찰 보상 1 켬 / 0 끔')
+ap.add_argument('--g_scale', type=float, default=1.0, help='중력 토크 배율 (부호 확인용: 1 그대로, 0 끔, -1 반대)')
 ap.add_argument('--move_time', type=float, default=3.0, help='task 손 목표 이동 시간 [s]')
 ap.add_argument('--log', default='')
 ap.add_argument('--rate', type=float, default=100.0)
@@ -160,7 +161,7 @@ class ArmNode(Node):
         now = time.time()
         row_p, row_tau, bad = [], [], False
         for s in a.arms:
-            q, dq, g = io.q_arm(s), io.dq_arm(s), io.gravity(s)
+            q, dq, g = io.q_arm(s), io.dq_arm(s), a.g_scale * io.gravity(s)
             p, R = io.hand(s)
             target, err = p, np.zeros(3)
             if self.mode == 'gravity':
