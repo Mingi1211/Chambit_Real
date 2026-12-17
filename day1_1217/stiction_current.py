@@ -33,7 +33,7 @@ ap.add_argument('--joint', type=int, required=True, choices=range(1, 8))
 ap.add_argument('--trials', type=int, default=3)
 ap.add_argument('--ramp_time', type=float, default=4.0, help='쿨롱 마찰 크기까지 올라가는 시간 [s]')
 ap.add_argument('--tau_max_ratio', type=float, default=2.0, help='램프 최대 = 비율 × 쿨롱 마찰')
-ap.add_argument('--tau_limit', type=float, default=0.0, help='재는 관절 토크 상한 [N·m] (0이면 robot_params.TAU_MAX). 램프 최대도 이 값을 못 넘음')
+ap.add_argument('--tau_limit', type=float, default=0.0, help='재는 관절 토크 상한 [N·m] (0이면 robot_params.TAU_MAX). 램프 최대도 이 값을 못 넘음. 연속 토크(TAU_CONT) 초과 불가')
 ap.add_argument('--onset', type=float, default=0.005, help='출발 판정 이동량 [rad]')
 ap.add_argument('--scale', type=float, default=0.5, help='다른 관절 유지 PD 게인 배율')
 ap.add_argument('--out', default='')
@@ -51,6 +51,8 @@ rate = fc / a.ramp_time                               # 램프 속도 [N·m/s]
 ramp_max = a.tau_max_ratio * fc
 lim = list(P.TAU_MAX)
 if a.tau_limit > 0:
+    if a.tau_limit > P.TAU_CONT[k]:
+        raise SystemExit(f'!! --tau_limit {a.tau_limit} N·m > 모터 연속 토크 {P.TAU_CONT[k]} N·m (데이터시트) — 넘길 수 없음')
     lim[k] = a.tau_limit                              # 재는 관절만 상한을 바꿈 (나머지는 그대로)
 ramp_max = min(ramp_max, lim[k])                       # 상한에서 잘리면 '안 움직임'이 아니라 측정 불가이므로 램프도 같이 제한
 rows = ['t,q,dq,ramp,tau_cmd,onset']
