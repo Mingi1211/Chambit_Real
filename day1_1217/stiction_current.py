@@ -57,7 +57,8 @@ if a.tau_limit > 0:
     ramp_max = a.tau_limit
 lim = list(P.TAU_MAX)
 lim[k] = ramp_max                                     # 재는 관절만 상한을 바꿈 (나머지 관절은 평소 상한 그대로)
-rows = ['t,q,dq,ramp,tau_cmd,onset']
+rows = ['t,q,dq,ramp,tau_cmd,tau_meas,onset']
+last_print = [0.0]
 mark = [0]
 
 
@@ -72,8 +73,12 @@ def tick(ramp):
             tau[k] = io.gravity(s)[k] + ramp
         sent = io.send(s, tau, lim if s == a.arm else None)
         if s == a.arm:
-            rows.append(f'{time.time():.4f},{q[k]:.5f},{dq[k]:.5f},{ramp:.3f},{sent[k]:.3f},{mark[0]}')
+            tm = io.tau_meas(s)[k]
+            rows.append(f'{time.time():.4f},{q[k]:.5f},{dq[k]:.5f},{ramp:.3f},{sent[k]:.3f},{tm:.3f},{mark[0]}')
             mark[0] = 0
+            if time.time() - last_print[0] > 1.0:                # 1초마다: 명령 토크 vs 모터가 보고한 토크
+                last_print[0] = time.time()
+                print(f'    명령 {sent[k]:+6.2f} N·m | 모터 보고 {tm:+6.2f} N·m | 각 {q[k]:+.4f} rad', flush=True)
     time.sleep(0.01)
 
 

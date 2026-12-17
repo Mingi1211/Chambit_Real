@@ -23,7 +23,7 @@ import robot_params as P
 class ArmIO:
     def __init__(self, node, arms=('r', 'l')):
         self.node, self.arms = node, list(arms)
-        self.pos, self.vel, self.t_state = {}, {}, 0.0
+        self.pos, self.vel, self.eff, self.t_state = {}, {}, {}, 0.0
         self.model = None
         node.create_subscription(JointState, '/joint_states', self._on_js, 50)
         qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE)
@@ -33,8 +33,9 @@ class ArmIO:
     # ── 받기 ──
     def _on_js(self, m):
         vel = m.velocity if len(m.velocity) == len(m.name) else [0.0] * len(m.name)
-        for n, p, v in zip(m.name, m.position, vel):
-            self.pos[n], self.vel[n] = p, v
+        eff = m.effort if len(m.effort) == len(m.name) else [float('nan')] * len(m.name)
+        for n, p, v, e in zip(m.name, m.position, vel, eff):
+            self.pos[n], self.vel[n], self.eff[n] = p, v, e
         self.t_state = time.time()
 
     def _on_urdf(self, m):
@@ -64,6 +65,10 @@ class ArmIO:
 
     def dq_arm(self, s):
         return np.array([self.vel[j] for j in P.JOINTS[s]])
+
+    def tau_meas(self, s):
+        """모터가 보고하는 실제 토크 추정 [N·m] = /joint_states effort(공칭 환산 Present Current) × C"""
+        return np.array([self.eff.get(j, float('nan')) for j in P.JOINTS[s]]) * np.array(P.C[s])
 
     # ── 계산 ──
     def update_model(self):
