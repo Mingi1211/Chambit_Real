@@ -8,11 +8,12 @@
   (τ₊ + τ₋) / 2 = 중력 계산 오차 (참고용, 0에 가까우면 URDF 중력이 잘 맞는 것)
   나머지 관절(양팔 모두)은 관절 PD + 중력으로 지금 자세 유지
 
-안전: 출발(0.005 rad 이동)하면 바로 램프를 0으로, 토크 램프 최대 --tau_max_ratio × 쿨롱 마찰, 누적 0.2 rad 넘으면 중단
+안전: 출발(0.005 rad 이동)하면 바로 램프를 0으로, 램프 최대 = 모터 연속 토크(데이터시트), 누적 0.2 rad 넘으면 중단
 주의: arm_node.py가 켜져 있으면 끄고 실행 (두 프로그램이 같은 팔에 명령하면 안 됨)
 
 사용: python3 stiction_current.py --arm l --joint 4 --trials 3 --out /root/chambit_logs/l_stic_j4.csv
 결과: 화면 마지막 줄 "결과 l j4: b_s = ..." → common/robot_params.py FRIC_S에 적기
+램프는 쿨롱 마찰(11/17) 크기까지 --ramp_time 초에 올라가는 속도로 계속 올라감 (j6: 초당 0.76 N·m → 14.6 N·m까지 약 19 s)
 """
 import argparse
 import os
@@ -32,8 +33,7 @@ ap.add_argument('--arm', required=True, choices=['l', 'r'])
 ap.add_argument('--joint', type=int, required=True, choices=range(1, 8))
 ap.add_argument('--trials', type=int, default=3)
 ap.add_argument('--ramp_time', type=float, default=4.0, help='쿨롱 마찰 크기까지 올라가는 시간 [s]')
-ap.add_argument('--tau_max_ratio', type=float, default=2.0, help='램프 최대 = 비율 × 쿨롱 마찰')
-ap.add_argument('--tau_limit', type=float, default=0.0, help='재는 관절 토크 상한 [N·m] (0이면 robot_params.TAU_MAX). 램프 최대도 이 값을 못 넘음. 연속 토크(TAU_CONT) 초과 불가')
+ap.add_argument('--tau_limit', type=float, default=0.0, help='램프 상한 [N·m] (0 = 그 관절 모터 연속 토크까지). 연속 토크 초과 불가')
 ap.add_argument('--onset', type=float, default=0.005, help='출발 판정 이동량 [rad]')
 ap.add_argument('--scale', type=float, default=0.5, help='다른 관절 유지 PD 게인 배율')
 ap.add_argument('--out', default='')
@@ -48,13 +48,15 @@ io.update_model()
 hold = {s: io.q_arm(s) for s in ('r', 'l')}           # 지금 자세 유지
 fc = P.FRIC_C[a.arm][k]
 rate = fc / a.ramp_time                               # 램프 속도 [N·m/s]
-ramp_max = a.tau_max_ratio * fc
-lim = list(P.TAU_MAX)
+# 상한 = 그 관절 모터 연속 토크 (데이터시트, robot_params.TAU_CONT) — 움직일 때까지 계속 올리되 이 값은 안 넘음
+#        --tau_limit 을 주면 그 값까지만 (연속 토크보다 작을 때만)
+ramp_max = P.TAU_CONT[k]
 if a.tau_limit > 0:
     if a.tau_limit > P.TAU_CONT[k]:
         raise SystemExit(f'!! --tau_limit {a.tau_limit} N·m > 모터 연속 토크 {P.TAU_CONT[k]} N·m (데이터시트) — 넘길 수 없음')
-    lim[k] = a.tau_limit                              # 재는 관절만 상한을 바꿈 (나머지는 그대로)
-ramp_max = min(ramp_max, lim[k])                       # 상한에서 잘리면 '안 움직임'이 아니라 측정 불가이므로 램프도 같이 제한
+    ramp_max = a.tau_limit
+lim = list(P.TAU_MAX)
+lim[k] = ramp_max                                     # 재는 관절만 상한을 바꿈 (나머지 관절은 평소 상한 그대로)
 rows = ['t,q,dq,ramp,tau_cmd,onset']
 mark = [0]
 
@@ -117,5 +119,5 @@ if res[+1] and res[-1]:
     print(f'결과 {a.arm} j{a.joint}: b_s = (τ₊ − τ₋)/2 = {(tp - tn) / 2:.2f} N·m  (쿨롱 {fc:.2f}) | '
           f'중력 계산 오차 (τ₊ + τ₋)/2 = {(tp + tn) / 2:+.2f} N·m | τ₊ {np.round(res[+1], 2).tolist()} τ₋ {np.round(res[-1], 2).tolist()}', flush=True)
 else:
-    print(f'결과 {a.arm} j{a.joint}: 한쪽 방향이 출발 안 함 (최대 {ramp_max:.1f} N·m) → --tau_max_ratio 3 --tau_limit <N·m> 로 다시', flush=True)
+    print(f'결과 {a.arm} j{a.joint}: 연속 토크 {ramp_max:.1f} N·m까지 올려도 한쪽 방향이 출발 안 함 → 명령이 모터에 가는지(Present Current) 확인', flush=True)
 rclpy.shutdown()
