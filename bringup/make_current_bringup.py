@@ -20,7 +20,7 @@
   python3 make_current_bringup.py --src /root/ros2_ws/src/ai_worker          # 파일 만들기
   python3 make_current_bringup.py --src /root/ros2_ws/src/ai_worker --remove # 만든 파일 지우기
 그다음: colcon build --packages-select ffw_description ffw_bringup → source →
-  ros2 launch ffw_bringup ffw_sg2_follower_ai_current.launch.py
+  ros2 launch ffw_bringup ffw_sg2_follower_ai_current.launch.py ros2_control_type:=ffw_sg2_follower_current
 """
 import argparse
 import os
@@ -110,5 +110,5 @@ L = '# chambit_real make_current_bringup.py: 양팔 전류 모드 bringup (원�
 open(LAUNCH_OUT, 'w').write(L)
 print('만듦:', LAUNCH_OUT)
 print('다음: cd <ws> && colcon build --packages-select ffw_description ffw_bringup && source install/setup.bash')
-print('     팔을 늘어뜨린 자세로 두고(사람이 받쳐 줌) → ros2 launch ffw_bringup ffw_sg2_follower_ai_current.launch.py')
+print('     팔을 늘어뜨린 자세로 두고(사람이 받쳐 줌) → ros2 launch ffw_bringup ffw_sg2_follower_ai_current.launch.py ros2_control_type:=ffw_sg2_follower_current')
 print('     → 바로 arm_node.py 실행 (켜지는 순간 팔 토크 0 = 중력으로 처짐)')

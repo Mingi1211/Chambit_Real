@@ -33,7 +33,7 @@
 ## 3. 운반 (로봇 두 대, 터미널 6개)
 | 터미널 | 로봇1 (리더) | 로봇2 (팔로워) |
 |---|---|---|
-| A, B: bringup | `rrun $ROB1 "ros2 launch ffw_bringup ffw_sg2_follower_ai_current.launch.py"` | `$ROB2`로 같게 |
+| A, B: bringup | `rrun $ROB1 "ros2 launch ffw_bringup ffw_sg2_follower_ai_current.launch.py ros2_control_type:=ffw_sg2_follower_current"` | `$ROB2`로 같게 |
 | C, D: 팔 노드 | `rrun $ROB1 "python3 common/arm_node.py --role leader --scale 1.0 --log /root/chambit_logs/r1_run1.csv"` | `rrun $ROB2 "python3 common/arm_node.py --role follower --scale 1.0 --log /root/chambit_logs/r2_run1.csv"` |
 | (현대) 접근·파지 | MoveL → arm_node가 그대로 따라감 | 같음 |
 | E, F: 운반 순서 | `rrun $ROB1 "python3 common/transport.py --role leader"` | `rrun $ROB2 "python3 common/transport.py --role follower"` |

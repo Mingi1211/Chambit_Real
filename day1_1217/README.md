@@ -27,7 +27,7 @@ rrun $ROB1 "cd /root/ros2_ws && colcon build --packages-select ffw_description f
 ⚠️ 켜는 순간 팔 토크 = 0 → **팔이 중력으로 내려감**. 팔을 늘어뜨린 자세로 두고, 한 명이 받친 채로 시작.
 터미널 A (bringup):
 ```bash
-rrun $ROB1 "ros2 launch ffw_bringup ffw_sg2_follower_ai_current.launch.py"
+rrun $ROB1 "ros2 launch ffw_bringup ffw_sg2_follower_ai_current.launch.py ros2_control_type:=ffw_sg2_follower_current"
 ```
 터미널 B (팔 제어 노드, bringup 뜨자마자):
 ```bash
