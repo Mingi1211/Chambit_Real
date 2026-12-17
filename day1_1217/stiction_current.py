@@ -33,6 +33,7 @@ ap.add_argument('--joint', type=int, required=True, choices=range(1, 8))
 ap.add_argument('--trials', type=int, default=3)
 ap.add_argument('--ramp_time', type=float, default=4.0, help='쿨롱 마찰 크기까지 올라가는 시간 [s]')
 ap.add_argument('--tau_max_ratio', type=float, default=2.0, help='램프 최대 = 비율 × 쿨롱 마찰')
+ap.add_argument('--tau_limit', type=float, default=0.0, help='재는 관절 토크 상한 [N·m] (0이면 robot_params.TAU_MAX). 램프 최대도 이 값을 못 넘음')
 ap.add_argument('--onset', type=float, default=0.005, help='출발 판정 이동량 [rad]')
 ap.add_argument('--scale', type=float, default=0.5, help='다른 관절 유지 PD 게인 배율')
 ap.add_argument('--out', default='')
@@ -48,6 +49,10 @@ hold = {s: io.q_arm(s) for s in ('r', 'l')}           # 지금 자세 유지
 fc = P.FRIC_C[a.arm][k]
 rate = fc / a.ramp_time                               # 램프 속도 [N·m/s]
 ramp_max = a.tau_max_ratio * fc
+lim = list(P.TAU_MAX)
+if a.tau_limit > 0:
+    lim[k] = a.tau_limit                              # 재는 관절만 상한을 바꿈 (나머지는 그대로)
+ramp_max = min(ramp_max, lim[k])                       # 상한에서 잘리면 '안 움직임'이 아니라 측정 불가이므로 램프도 같이 제한
 rows = ['t,q,dq,ramp,tau_cmd,onset']
 mark = [0]
 
@@ -61,7 +66,7 @@ def tick(ramp):
         tau = io.gravity(s) + a.scale * (np.array(P.KP_JOINT) * (hold[s] - q) - np.array(P.KD_JOINT) * dq)
         if s == a.arm:
             tau[k] = io.gravity(s)[k] + ramp
-        sent = io.send(s, tau)
+        sent = io.send(s, tau, lim if s == a.arm else None)
         if s == a.arm:
             rows.append(f'{time.time():.4f},{q[k]:.5f},{dq[k]:.5f},{ramp:.3f},{sent[k]:.3f},{mark[0]}')
             mark[0] = 0
@@ -74,7 +79,7 @@ def settle(sec):
         tick(0.0)
 
 
-print(f'{a.arm}팔 j{a.joint}: 쿨롱 마찰(11/17) {fc:.2f} N·m, 램프 {rate:.2f} N·m/s, 최대 ±{ramp_max:.1f} N·m', flush=True)
+print(f'{a.arm}팔 j{a.joint}: 쿨롱 마찰(11/17) {fc:.2f} N·m, 램프 {rate:.2f} N·m/s, 최대 ±{ramp_max:.1f} N·m (관절 상한 {lim[k]:.1f})', flush=True)
 res = {+1: [], -1: []}
 q_start = io.q_arm(a.arm)[k]
 try:
@@ -110,5 +115,5 @@ if res[+1] and res[-1]:
     print(f'결과 {a.arm} j{a.joint}: b_s = (τ₊ − τ₋)/2 = {(tp - tn) / 2:.2f} N·m  (쿨롱 {fc:.2f}) | '
           f'중력 계산 오차 (τ₊ + τ₋)/2 = {(tp + tn) / 2:+.2f} N·m | τ₊ {np.round(res[+1], 2).tolist()} τ₋ {np.round(res[-1], 2).tolist()}', flush=True)
 else:
-    print(f'결과 {a.arm} j{a.joint}: 한쪽 방향이 출발 안 함 → --tau_max_ratio 키워서 다시 (최대 3)', flush=True)
+    print(f'결과 {a.arm} j{a.joint}: 한쪽 방향이 출발 안 함 (최대 {ramp_max:.1f} N·m) → --tau_max_ratio 3 --tau_limit <N·m> 로 다시', flush=True)
 rclpy.shutdown()

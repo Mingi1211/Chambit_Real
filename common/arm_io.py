@@ -108,9 +108,11 @@ class ArmIO:
         return np.array(P.FRIC_C[s]) * sgn + np.array(P.FRIC_V[s]) * v
 
     # ── 보내기 ──
-    def send(self, s, tau):
-        """원하는 관절 토크 τ [N·m] → 최대값으로 자르고 → effort 명령 = τ / C"""
-        tau = np.clip(np.asarray(tau, float), -np.array(P.TAU_MAX), np.array(P.TAU_MAX))
+    def send(self, s, tau, tau_max=None):
+        """원하는 관절 토크 τ [N·m] → 최대값으로 자르고 → effort 명령 = τ / C
+        tau_max: 관절별 상한을 바꿀 때만 (정지 마찰 측정에서 재는 관절만 키움)"""
+        lim = np.array(P.TAU_MAX if tau_max is None else tau_max, float)
+        tau = np.clip(np.asarray(tau, float), -lim, lim)
         cmd = tau / np.array(P.C[s])
         self.pub[s].publish(Float64MultiArray(data=[float(c) for c in cmd]))
         return tau
