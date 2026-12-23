@@ -59,7 +59,7 @@
 
 ## 아직 실물에서 확인 안 된 것 (12/17 오전 기준 — 확인하면 지울 것)
 - [ ] 로봇 컨테이너에 Pinocchio가 있는지 (없으면 arm_io가 안 돌아감)
-- [ ] 새 bringup에서 `arm_*_effort_controller`가 뜨는지, 팔 관절에 position·effort 명령 통로가 같이 있어도 드라이버가 괜찮은지
+- [ ] 새 bringup에서 팔 14축이 effort / Goal Current 인터페이스만 쓰는지, 드라이버 로그에 Goal Current 간접 주소 등록 성공이 있는지
 - [ ] 전류 모드 켜는 순간 팔이 처지는 정도 (팔 받치고 시작)
 - [ ] 관절 PD 게인(`KP_JOINT`)·감쇠가 실물 100 Hz에서 떨림 없는지 (`--scale 0.5`부터)
 - [ ] URDF 중력이 실물과 맞는지 (11/10: 손목 1.2 ~ 1.7배 차이) — gravity 모드로 확인

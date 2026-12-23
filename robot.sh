@@ -9,7 +9,7 @@ CR=/root/chambit_real                 # 컨테이너 안에 코드 복사할 곳
 REPO=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 
 # 코드 복사: 내 PC 저장소 → 로봇 컨테이너 ai_worker 안 /root/chambit_real
-sync_code(){ tar -C "$REPO" --exclude=.git -cf - . | ssh $1 "docker exec -i ai_worker bash -c 'mkdir -p $CR /root/chambit_logs && tar -C $CR -xf -'" && echo "복사 완료 → $1:$CR"; }
+sync_code(){ tar -C "$REPO" --exclude=.git --exclude=.vscode --exclude=__pycache__ -cf - . | ssh $1 "docker exec -i ai_worker bash -c 'mkdir -p $CR /root/chambit_logs && tar -C $CR -xf -'" && echo "복사 완료 → $1:$CR"; }
 # 컨테이너 안에서 명령 실행 (ROS 환경 포함): rrun $ROB1 "python3 day1_1217/stiction_current.py --arm l --joint 4"
 rrun(){ ssh -t $1 "docker exec -it ai_worker bash -ic 'cd $CR && $2'"; }
 # 기록 파일 가져오기: rget $ROB1 l_stic_j4.csv  → 지금 폴더에
